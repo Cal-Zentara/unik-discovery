@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UNIK — Let's Build Your Marketing Plan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #29ABE2;
+      --primary-dark: #1A7FAD;
+      --primary-light: #5BBFE8;
+      --accent: #FFD658;
+      --accent-dark: #E5BE3D;
+      --dark: #0D1B2A;
+      --dark-mid: #1A3A5C;
+      --text: #0F1923;
+      --text-light: #4A5568;
+      --white: #FFFFFF;
+      --border: #E2E8F0;
+      --surface: #F7FAFC;
+      --radius: 12px;
+      --shadow: 0 2px 16px rgba(0,0,0,0.07);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── PROGRESS BAR ── */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(13,27,42,0.96);
+      backdrop-filter: blur(8px);
+      padding: 10px 24px;
+      display: none;
+      align-items: center;
+      gap: 16px;
+    }
+    #progress-bar.visible { display: flex; }
+    .progress-label { color: rgba(255,255,255,0.6); font-size: 0.78rem; font-weight: 500; white-space: nowrap; min-width: 100px; }
+    .progress-track { flex: 1; height: 4px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; width: 0%; }
+    .progress-pct { color: var(--accent); font-size: 0.78rem; font-weight: 700; min-width: 36px; text-align: right; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--dark); color: var(--white);
+      padding: 11px 18px; border-radius: 8px;
+      font-size: 0.82rem; font-weight: 500;
+      border-left: 3px solid var(--primary);
+      opacity: 0; transform: translateY(8px);
+      transition: all 0.25s ease;
+      pointer-events: none; z-index: 200;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── INTRO ── */
+    #intro-screen {
+      min-height: 100vh;
+      background: linear-gradient(150deg, #0D1B2A 0%, #1A3A5C 55%, #1e7ab5 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 48px 24px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    #intro-screen::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 25% 60%, rgba(255,214,88,0.07) 0%, transparent 55%),
+                  radial-gradient(ellipse at 75% 25%, rgba(41,171,226,0.12) 0%, transparent 50%);
+    }
+    .intro-content { position: relative; z-index: 1; max-width: 560px; }
+    .intro-badge {
+      display: inline-block;
+      background: rgba(255,214,88,0.12);
+      border: 1px solid rgba(255,214,88,0.28);
+      color: var(--accent);
+      font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      padding: 6px 16px; border-radius: 99px; margin-bottom: 28px;
+    }
+    .intro-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700; color: var(--white);
+      line-height: 1.18; margin-bottom: 20px;
+    }
+    .intro-title span { color: var(--accent); }
+    .intro-desc {
+      color: rgba(255,255,255,0.68);
+      font-size: 1.05rem; line-height: 1.72;
+      margin-bottom: 36px;
+    }
+    .intro-pills {
+      display: flex; gap: 20px; justify-content: center;
+      flex-wrap: wrap; margin-bottom: 40px;
+    }
+    .intro-pill {
+      display: flex; align-items: center; gap: 7px;
+      color: rgba(255,255,255,0.55); font-size: 0.84rem;
+    }
+    .intro-pill .dot { color: var(--primary-light); font-size: 1.1rem; }
+    .btn-start {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--accent); color: #0D1B2A;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      padding: 16px 40px; border-radius: 99px;
+      border: none; cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 32px rgba(255,214,88,0.28);
+    }
+    .btn-start:hover { background: var(--accent-dark); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,214,88,0.4); }
+
+    /* ── FORM WRAPPER ── */
+    #form-wrapper { display: none; padding-top: 64px; padding-bottom: 80px; }
+    #form-wrapper.visible { display: block; }
+
+    /* ── SECTION ── */
+    .form-section {
+      display: none; max-width: 660px;
+      margin: 0 auto; padding: 0 20px;
+      animation: fadeUp 0.35s ease forwards;
+    }
+    .form-section.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header { margin-bottom: 36px; padding-top: 12px; }
+    .section-tag {
+      display: inline-block;
+      background: var(--primary); color: var(--white);
+      font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 4px 12px; border-radius: 99px; margin-bottom: 14px;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.5rem, 3.5vw, 2rem);
+      font-weight: 700; color: var(--text);
+      line-height: 1.25; margin-bottom: 10px;
+    }
+    .section-desc { color: var(--text-light); font-size: 0.93rem; line-height: 1.62; }
+
+    /* ── QUESTION CARD ── */
+    .question {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 26px 28px; margin-bottom: 18px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .question-label {
+      font-weight: 600; font-size: 0.93rem;
+      color: var(--text); margin-bottom: 14px; line-height: 1.45;
+    }
+    .question-label .req { color: var(--primary); margin-left: 2px; }
+
+    /* ── INPUTS ── */
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 8px; padding: 12px 15px;
+      font-family: 'Outfit', sans-serif; font-size: 0.93rem;
+      color: var(--text); transition: border-color 0.18s; resize: vertical;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: none; border-color: var(--primary); background: var(--white);
+    }
+    textarea { min-height: 96px; }
+
+    /* ── CHOICE BUTTONS ── */
+    .choices { display: flex; flex-wrap: wrap; gap: 9px; }
+    .choice-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 8px; padding: 9px 15px;
+      font-family: 'Outfit', sans-serif; font-size: 0.865rem;
+      font-weight: 500; color: var(--text);
+      cursor: pointer; transition: all 0.14s ease; text-align: left;
+    }
+    .choice-btn:hover { border-color: var(--primary); background: rgba(41,171,226,0.05); }
+    .choice-btn.selected { background: var(--primary); border-color: var(--primary); color: var(--white); }
+    .check {
+      width: 17px; height: 17px; border-radius: 50%;
+      border: 2px solid currentColor; display: flex;
+      align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 0.62rem;
+    }
+    .choice-btn.selected .check::after { content: '✓'; }
+
+    /* ── NAV BUTTONS ── */
+    .section-nav {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-top: 28px; gap: 14px;
+    }
+    .btn-back {
+      display: flex; align-items: center; gap: 7px;
+      background: transparent; border: 2px solid var(--border);
+      border-radius: 99px; padding: 12px 24px;
+      font-family: 'Outfit', sans-serif; font-size: 0.88rem;
+      font-weight: 600; color: var(--text-light);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .btn-back:hover { border-color: var(--text-light); color: var(--text); }
+    .btn-next {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--primary); border: none;
+      border-radius: 99px; padding: 13px 32px;
+      font-family: 'Outfit', sans-serif; font-size: 0.93rem;
+      font-weight: 700; color: var(--white);
+      cursor: pointer; transition: all 0.18s;
+      box-shadow: 0 4px 16px rgba(41,171,226,0.3);
+    }
+    .btn-next:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 6px 22px rgba(41,171,226,0.42); }
+    .btn-submit { background: var(--accent) !important; color: #0D1B2A !important; box-shadow: 0 4px 16px rgba(255,214,88,0.38) !important; }
+    .btn-submit:hover { background: var(--accent-dark) !important; box-shadow: 0 6px 24px rgba(255,214,88,0.5) !important; }
+    .btn-submit:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important; }
+
+    /* ── ERROR ── */
+    .error-msg { color: #E53E3E; font-size: 0.8rem; margin-top: 10px; display: none; }
+    .error-msg.visible { display: block; }
+
+    /* ── SUCCESS ── */
+    #success-screen {
+      display: none; min-height: 100vh;
+      background: linear-gradient(150deg, #0D1B2A 0%, #1A3A5C 55%, #1e7ab5 100%);
+      align-items: center; justify-content: center;
+      padding: 48px 24px; text-align: center;
+    }
+    #success-screen.visible { display: flex; }
+    .success-content { max-width: 460px; }
+    .success-icon {
+      width: 72px; height: 72px; background: var(--accent);
+      border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 1.8rem;
+      margin: 0 auto 28px;
+    }
+    .success-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.9rem; font-weight: 700;
+      color: var(--white); margin-bottom: 16px;
+    }
+    .success-desc { color: rgba(255,255,255,0.68); font-size: 1rem; line-height: 1.72; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .choices { flex-direction: column; }
+      .choice-btn { width: 100%; }
+      .section-nav { flex-direction: column-reverse; }
+      .btn-back, .btn-next { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar">
+  <div class="progress-label" id="section-label">Section 1 of 6</div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="progress-pct" id="progress-pct">0%</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">✓ Progress saved</div>
+
+<!-- INTRO SCREEN -->
+<div id="intro-screen">
+  <div class="intro-content">
+    <div class="intro-badge">UNIK × Cal Zentara</div>
+    <h1 class="intro-title">Let's build <span>your</span><br>marketing plan.</h1>
+    <p class="intro-desc">
+      Hey Cynthia! Before Cal starts building anything, he wants to hear it
+      directly from you — your goals, your challenges, your vision for UNIK.
+      10 minutes. Go at your own pace.
+    </p>
+    <div class="intro-pills">
+      <div class="intro-pill"><span class="dot">⏱</span> About 10 minutes</div>
+      <div class="intro-pill"><span class="dot">💾</span> Auto-saves as you go</div>
+      <div class="intro-pill"><span class="dot">🔒</span> Goes straight to Cal</div>
+    </div>
+    <button class="btn-start" onclick="startForm()">Let's get started →</button>
+  </div>
+</div>
+
+<!-- FORM WRAPPER -->
+<div id="form-wrapper">
+
+  <!-- SECTION 1 -->
+  <div class="form-section active" id="section-1">
+    <div class="section-header">
+      <div class="section-tag">Section 1 of 6</div>
+      <h2 class="section-title">About You & UNIK</h2>
+      <p class="section-desc">Let's start with the basics. Tell Cal who you are and what UNIK means to you.</p>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Your name <span class="req">*</span></div>
+      <input type="text" id="q_name" placeholder="e.g. Cynthia" oninput="autosave()">
+    </div>
+
+    <div class="question">
+      <div class="question-label">Your role at UNIK <span class="req">*</span></div>
+      <div class="choices" data-type="single" data-field="q_role">
+        <button class="choice-btn" data-value="Owner"><span class="check"></span>Owner</button>
+        <button class="choice-btn" data-value="Co-owner"><span class="check"></span>Co-owner</button>
+        <button class="choice-btn" data-value="Marketing manager"><span class="check"></span>Marketing manager</button>
+        <button class="choice-btn" data-value="Other"><span class="check"></span>Other</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">In your own words — what makes UNIK different from every other kids clothing brand? <span class="req">*</span></div>
+      <textarea id="q_differentiation" placeholder="Don't overthink it. What would you tell a mom who'd never heard of you?" oninput="autosave()"></textarea>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Who is UNIK's #1 customer right now?</div>
+      <div class="choices" data-type="single" data-field="q_customer">
+        <button class="choice-btn" data-value="Latina/Hispanic moms buying school uniforms"><span class="check"></span>Latina/Hispanic moms buying school uniforms</button>
+        <button class="choice-btn" data-value="Wholesale buyers and boutique stores"><span class="check"></span>Wholesale buyers and boutique stores</button>
+        <button class="choice-btn" data-value="Amazon shoppers"><span class="check"></span>Amazon shoppers</button>
+        <button class="choice-btn" data-value="Parents shopping for cultural or special occasion clothing"><span class="check"></span>Parents shopping for cultural / special occasion</button>
+        <button class="choice-btn" data-value="All equally"><span class="check"></span>All equally</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">How did you hear about Cal?</div>
+      <div class="choices" data-type="multi" data-field="q_source">
+        <button class="choice-btn" data-value="Family connection"><span class="check"></span>Family connection</button>
+        <button class="choice-btn" data-value="Referral"><span class="check"></span>Referral</button>
+        <button class="choice-btn" data-value="TikTok"><span class="check"></span>TikTok</button>
+        <button class="choice-btn" data-value="Instagram"><span class="check"></span>Instagram</button>
+        <button class="choice-btn" data-value="Google"><span class="check"></span>Google</button>
+        <button class="choice-btn" data-value="Other"><span class="check"></span>Other</button>
+      </div>
+    </div>
+
+    <div class="section-nav">
+      <div></div>
+      <button class="btn-next" onclick="nextSection(1)">Next → Your Business</button>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="form-section" id="section-2">
+    <div class="section-header">
+      <div class="section-tag">Section 2 of 6</div>
+      <h2 class="section-title">Your Current Business</h2>
+      <p class="section-desc">Help Cal understand where UNIK is right now — what's driving revenue and what's holding it back.</p>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Which channel makes you the most money right now? <span class="req">*</span></div>
+      <div class="choices" data-type="single" data-field="q_top_channel">
+        <button class="choice-btn" data-value="Amazon"><span class="check"></span>Amazon</button>
+        <button class="choice-btn" data-value="Our website (unikusa.com)"><span class="check"></span>Our website (unikusa.com)</button>
+        <button class="choice-btn" data-value="Wholesale / physical store"><span class="check"></span>Wholesale / physical store</button>
+        <button class="choice-btn" data-value="Walmart"><span class="check"></span>Walmart</button>
+        <button class="choice-btn" data-value="About equal across all"><span class="check"></span>About equal across all</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What are your top 3 best-selling products right now?</div>
+      <textarea id="q_top_products" placeholder="e.g. Boys white polo, elastic waist uniform pants, girls safari dress..." oninput="autosave()"></textarea>
+    </div>
+
+    <div class="question">
+      <div class="question-label">How much are you spending on ads per month total (including Amazon)?</div>
+      <div class="choices" data-type="single" data-field="q_ad_spend">
+        <button class="choice-btn" data-value="Under $1K"><span class="check"></span>Under $1K</button>
+        <button class="choice-btn" data-value="$1K–$3K"><span class="check"></span>$1K–$3K</button>
+        <button class="choice-btn" data-value="$3K–$6K"><span class="check"></span>$3K–$6K</button>
+        <button class="choice-btn" data-value="$6K–$10K"><span class="check"></span>$6K–$10K</button>
+        <button class="choice-btn" data-value="Over $10K"><span class="check"></span>Over $10K</button>
+        <button class="choice-btn" data-value="Prefer not to say"><span class="check"></span>Prefer not to say</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's working really well in the business right now?</div>
+      <textarea id="q_working" placeholder="Even if it feels small — what's going right?" oninput="autosave()"></textarea>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's NOT working that you wish was?</div>
+      <textarea id="q_not_working" placeholder="The stuff that frustrates you. Be honest." oninput="autosave()"></textarea>
+    </div>
+
+    <div class="section-nav">
+      <button class="btn-back" onclick="prevSection(2)">← Back</button>
+      <button class="btn-next" onclick="nextSection(2)">Next → Social Media</button>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="form-section" id="section-3">
+    <div class="section-header">
+      <div class="section-tag">Section 3 of 6</div>
+      <h2 class="section-title">Social Media</h2>
+      <p class="section-desc">No judgment here — Cal just needs to know where you're starting from.</p>
+    </div>
+
+    <div class="question">
+      <div class="question-label">How often do you post on Instagram right now?</div>
+      <div class="choices" data-type="single" data-field="q_ig_frequency">
+        <button class="choice-btn" data-value="Never"><span class="check"></span>Never</button>
+        <button class="choice-btn" data-value="Once in a while"><span class="check"></span>Once in a while</button>
+        <button class="choice-btn" data-value="A few times a month"><span class="check"></span>A few times a month</button>
+        <button class="choice-btn" data-value="Weekly"><span class="check"></span>Weekly</button>
+        <button class="choice-btn" data-value="Multiple times a week"><span class="check"></span>Multiple times a week</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Who's mostly following you on Instagram right now?</div>
+      <div class="choices" data-type="single" data-field="q_ig_audience">
+        <button class="choice-btn" data-value="Mostly wholesale buyers"><span class="check"></span>Mostly wholesale buyers</button>
+        <button class="choice-btn" data-value="Mostly parents / consumers"><span class="check"></span>Mostly parents / consumers</button>
+        <button class="choice-btn" data-value="Mixed"><span class="check"></span>Mixed</button>
+        <button class="choice-btn" data-value="Not sure"><span class="check"></span>Not sure</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Have you ever run paid social ads (Facebook, Instagram, TikTok)?</div>
+      <div class="choices" data-type="single" data-field="q_paid_history">
+        <button class="choice-btn" data-value="Never"><span class="check"></span>Never</button>
+        <button class="choice-btn" data-value="Tried it but stopped"><span class="check"></span>Tried it but stopped</button>
+        <button class="choice-btn" data-value="Currently running some"><span class="check"></span>Currently running some</button>
+        <button class="choice-btn" data-value="Yes and it works well"><span class="check"></span>Yes and it works well</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Are you open to working with creators/influencers who post about UNIK products?</div>
+      <div class="choices" data-type="single" data-field="q_influencers">
+        <button class="choice-btn" data-value="Yes, definitely"><span class="check"></span>Yes, definitely</button>
+        <button class="choice-btn" data-value="Yes but want to know more first"><span class="check"></span>Yes but want to know more first</button>
+        <button class="choice-btn" data-value="Not sure"><span class="check"></span>Not sure</button>
+        <button class="choice-btn" data-value="Prefer not to"><span class="check"></span>Prefer not to</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's been your biggest frustration with social media so far?</div>
+      <textarea id="q_social_frustration" placeholder="What have you tried that didn't work? What feels confusing or like a waste of time?" oninput="autosave()"></textarea>
+    </div>
+
+    <div class="section-nav">
+      <button class="btn-back" onclick="prevSection(3)">← Back</button>
+      <button class="btn-next" onclick="nextSection(3)">Next → Back-to-School</button>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="form-section" id="section-4">
+    <div class="section-header">
+      <div class="section-tag">Section 4 of 6</div>
+      <h2 class="section-title">Back-to-School Season</h2>
+      <p class="section-desc">This is UNIK's biggest window of the year — and it starts in about 6 weeks. Cal wants to make sure the plan is built around it.</p>
+    </div>
+
+    <div class="question">
+      <div class="question-label">How ready are you for back-to-school right now?</div>
+      <div class="choices" data-type="single" data-field="q_bts_ready">
+        <button class="choice-btn" data-value="Fully stocked and ready to go"><span class="check"></span>Fully stocked and ready to go</button>
+        <button class="choice-btn" data-value="Almost ready"><span class="check"></span>Almost ready</button>
+        <button class="choice-btn" data-value="Still getting inventory in"><span class="check"></span>Still getting inventory in</button>
+        <button class="choice-btn" data-value="Haven't thought about it yet"><span class="check"></span>Haven't thought about it yet</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Which products do you most want to push this back-to-school season? (pick all that apply)</div>
+      <div class="choices" data-type="multi" data-field="q_bts_products">
+        <button class="choice-btn" data-value="Boys polos"><span class="check"></span>Boys polos</button>
+        <button class="choice-btn" data-value="Girls polos / blouses"><span class="check"></span>Girls polos / blouses</button>
+        <button class="choice-btn" data-value="Uniform pants / bottoms"><span class="check"></span>Uniform pants / bottoms</button>
+        <button class="choice-btn" data-value="Uniform dresses"><span class="check"></span>Uniform dresses</button>
+        <button class="choice-btn" data-value="Jackets / outerwear"><span class="check"></span>Jackets / outerwear</button>
+        <button class="choice-btn" data-value="Mexican / cultural clothing"><span class="check"></span>Mexican / cultural clothing</button>
+        <button class="choice-btn" data-value="Everything — all of it"><span class="check"></span>Everything — all of it</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Do you want to run paid social ads for back-to-school this year?</div>
+      <div class="choices" data-type="single" data-field="q_bts_ads">
+        <button class="choice-btn" data-value="Yes, I want to start ASAP"><span class="check"></span>Yes, I want to start ASAP</button>
+        <button class="choice-btn" data-value="Yes but I need to see a plan first"><span class="check"></span>Yes but I need to see a plan first</button>
+        <button class="choice-btn" data-value="Maybe"><span class="check"></span>Maybe</button>
+        <button class="choice-btn" data-value="Not this year"><span class="check"></span>Not this year</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's your budget for marketing outside of Amazon this back-to-school season?</div>
+      <div class="choices" data-type="single" data-field="q_bts_budget">
+        <button class="choice-btn" data-value="$0 — just organic content for now"><span class="check"></span>$0 — just organic content for now</button>
+        <button class="choice-btn" data-value="Under $500"><span class="check"></span>Under $500</button>
+        <button class="choice-btn" data-value="$500–$2,000"><span class="check"></span>$500–$2,000</button>
+        <button class="choice-btn" data-value="$2,000–$5,000"><span class="check"></span>$2,000–$5,000</button>
+        <button class="choice-btn" data-value="$5,000+"><span class="check"></span>$5,000+</button>
+      </div>
+    </div>
+
+    <div class="section-nav">
+      <button class="btn-back" onclick="prevSection(4)">← Back</button>
+      <button class="btn-next" onclick="nextSection(4)">Next → Your Goals</button>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="form-section" id="section-5">
+    <div class="section-header">
+      <div class="section-tag">Section 5 of 6</div>
+      <h2 class="section-title">Your Goals</h2>
+      <p class="section-desc">This is where Cal learns what success actually looks like to you — not what he assumes.</p>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's the ONE thing you want people to do when they find UNIK online? <span class="req">*</span></div>
+      <div class="choices" data-type="single" data-field="q_primary_cta">
+        <button class="choice-btn" data-value="Buy something directly from our website"><span class="check"></span>Buy something directly from our website</button>
+        <button class="choice-btn" data-value="Find us on Amazon"><span class="check"></span>Find us on Amazon</button>
+        <button class="choice-btn" data-value="Contact us for wholesale"><span class="check"></span>Contact us for wholesale</button>
+        <button class="choice-btn" data-value="Follow us on Instagram or TikTok"><span class="check"></span>Follow us on Instagram or TikTok</button>
+        <button class="choice-btn" data-value="Visit our store in LA"><span class="check"></span>Visit our store in LA</button>
+        <button class="choice-btn" data-value="Other"><span class="check"></span>Other</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What do you have that builds trust with new customers? (pick all that apply)</div>
+      <div class="choices" data-type="multi" data-field="q_trust">
+        <button class="choice-btn" data-value="14,000+ Amazon reviews"><span class="check"></span>14,000+ Amazon reviews</button>
+        <button class="choice-btn" data-value="20+ years in business"><span class="check"></span>20+ years in business</button>
+        <button class="choice-btn" data-value="Family-owned story"><span class="check"></span>Family-owned story</button>
+        <button class="choice-btn" data-value="Physical store in LA"><span class="check"></span>Physical store in LA</button>
+        <button class="choice-btn" data-value="Spanish-speaking team"><span class="check"></span>Spanish-speaking team</button>
+        <button class="choice-btn" data-value="Cultural clothing expertise"><span class="check"></span>Cultural clothing expertise</button>
+        <button class="choice-btn" data-value="Customer reviews on our site"><span class="check"></span>Customer reviews on our site</button>
+        <button class="choice-btn" data-value="Nothing yet — need help building it"><span class="check"></span>Nothing yet — need help building it</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">6 months from now — what does success look like to you? <span class="req">*</span></div>
+      <textarea id="q_success" placeholder="More sales? More followers? Less stress? A specific number? Say it." oninput="autosave()"></textarea>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Is there anything you've already tried for marketing that definitely did NOT work?</div>
+      <textarea id="q_failed" placeholder="Saves Cal from suggesting things you've already tried." oninput="autosave()"></textarea>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's your biggest frustration with your current online presence? <span class="req">*</span></div>
+      <textarea id="q_online_frustration" placeholder="No filter. The more honest, the better the plan Cal builds." oninput="autosave()"></textarea>
+    </div>
+
+    <div class="section-nav">
+      <button class="btn-back" onclick="prevSection(5)">← Back</button>
+      <button class="btn-next" onclick="nextSection(5)">Next → Working Together</button>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="form-section" id="section-6">
+    <div class="section-header">
+      <div class="section-tag">Section 6 of 6</div>
+      <h2 class="section-title">Working Together</h2>
+      <p class="section-desc">Almost done. A few quick questions so Cal knows how to structure things on his end.</p>
+    </div>
+
+    <div class="question">
+      <div class="question-label">When do you want to start?</div>
+      <div class="choices" data-type="single" data-field="q_start_timing">
+        <button class="choice-btn" data-value="ASAP — back-to-school is coming fast"><span class="check"></span>ASAP — back-to-school is coming fast</button>
+        <button class="choice-btn" data-value="After seeing a plan / proposal first"><span class="check"></span>After seeing a plan / proposal first</button>
+        <button class="choice-btn" data-value="After back-to-school season"><span class="check"></span>After back-to-school season</button>
+        <button class="choice-btn" data-value="Not sure yet"><span class="check"></span>Not sure yet</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">What's your monthly budget for marketing outside of Amazon?</div>
+      <div class="choices" data-type="single" data-field="q_monthly_budget">
+        <button class="choice-btn" data-value="$0 — start with organic only"><span class="check"></span>$0 — start with organic only</button>
+        <button class="choice-btn" data-value="Under $500/month"><span class="check"></span>Under $500/month</button>
+        <button class="choice-btn" data-value="$500–$2,000/month"><span class="check"></span>$500–$2,000/month</button>
+        <button class="choice-btn" data-value="$2,000–$5,000/month"><span class="check"></span>$2,000–$5,000/month</button>
+        <button class="choice-btn" data-value="$5,000+/month"><span class="check"></span>$5,000+/month</button>
+        <button class="choice-btn" data-value="Depends on the plan"><span class="check"></span>Depends on the plan</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">How would you prefer to work with Cal?</div>
+      <div class="choices" data-type="single" data-field="q_engagement">
+        <button class="choice-btn" data-value="Pay per project"><span class="check"></span>Pay per project</button>
+        <button class="choice-btn" data-value="Monthly retainer"><span class="check"></span>Monthly retainer</button>
+        <button class="choice-btn" data-value="Revenue share"><span class="check"></span>Revenue share</button>
+        <button class="choice-btn" data-value="Still figuring it out"><span class="check"></span>Still figuring it out</button>
+      </div>
+    </div>
+
+    <div class="question">
+      <div class="question-label">Anything else Cal should know about UNIK or what you're hoping for?</div>
+      <textarea id="q_anything_else" placeholder="No filter — say whatever is on your mind." oninput="autosave()"></textarea>
+    </div>
+
+    <div id="submit-error" class="error-msg">Something went wrong sending. Please try again or text Cal directly at (your number here).</div>
+
+    <div class="section-nav">
+      <button class="btn-back" onclick="prevSection(6)">← Back</button>
+      <button class="btn-next btn-submit" id="submit-btn" onclick="submitForm()">Send to Cal ✓</button>
+    </div>
+  </div>
+
+</div><!-- /form-wrapper -->
+
+<!-- SUCCESS -->
+<div id="success-screen">
+  <div class="success-content">
+    <div class="success-icon">✓</div>
+    <h2 class="success-title">You're all set, Cynthia!</h2>
+    <p class="success-desc">
+      Cal got everything. He'll review your answers and come back with a marketing
+      plan built specifically for UNIK and the back-to-school window.<br><br>
+      Expect to hear from him soon. 🙏
+    </p>
+  </div>
+</div>
+
+<script>
+  const TOTAL = 6;
+  let current = 0;
+
+  function startForm() {
+    document.getElementById('intro-screen').style.display = 'none';
+    document.getElementById('form-wrapper').classList.add('visible');
+    document.getElementById('progress-bar').classList.add('visible');
+    showSection(1);
+    restoreFromStorage();
+  }
+
+  function showSection(n) {
+    document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+    const sec = document.getElementById('section-' + n);
+    if (sec) { sec.classList.add('active'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    current = n;
+    const pct = Math.round(((n - 1) / TOTAL) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-pct').textContent = pct + '%';
+    document.getElementById('section-label').textContent = 'Section ' + n + ' of ' + TOTAL;
+  }
+
+  function nextSection(n) { showSection(n + 1); }
+  function prevSection(n) { showSection(n - 1); }
+
+  document.querySelectorAll('.choices').forEach(group => {
+    group.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = group.dataset.type;
+        if (type === 'single') {
+          group.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        }
+        btn.classList.toggle('selected');
+        if (type === 'single') btn.classList.add('selected');
+        autosave();
+      });
+    });
+  });
+
+  function collectData() {
+    const d = { client_name: 'UNIK', form_type: 'website-discovery' };
+    document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+      if (el.id) d[el.id] = el.value;
+    });
+    document.querySelectorAll('.choices').forEach(g => {
+      const f = g.dataset.field;
+      const type = g.dataset.type;
+      const sel = [...g.querySelectorAll('.choice-btn.selected')].map(b => b.dataset.value);
+      d[f] = type === 'single' ? (sel[0] || '') : sel;
+    });
+    return d;
+  }
+
+  let toastTimer;
+  function autosave() {
+    localStorage.setItem('unik_discovery_v2', JSON.stringify(collectData()));
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  function restoreFromStorage() {
+    const raw = localStorage.getItem('unik_discovery_v2');
+    if (!raw) return;
+    try {
+      const d = JSON.parse(raw);
+      Object.entries(d).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) el.value = v;
+        const g = document.querySelector('[data-field="' + k + '"]');
+        if (g) {
+          const vals = Array.isArray(v) ? v : [v];
+          g.querySelectorAll('.choice-btn').forEach(b => {
+            if (vals.includes(b.dataset.value)) b.classList.add('selected');
+          });
+        }
+      });
+    } catch(e) {}
+  }
+
+  async function submitForm() {
+    const btn = document.getElementById('submit-btn');
+    const err = document.getElementById('submit-error');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    err.classList.remove('visible');
+
+    const data = collectData();
+
+    const fd = new FormData();
+    Object.entries(data).forEach(([k, v]) => fd.append(k, Array.isArray(v) ? v.join(', ') : v));
+
+    const c1 = new AbortController(), c2 = new AbortController();
+    setTimeout(() => c1.abort(), 12000);
+    setTimeout(() => c2.abort(), 12000);
+
+    const [r1] = await Promise.allSettled([
+      fetch('https://formspree.io/f/xvzvnkay', {
+        method: 'POST', body: fd,
+        headers: { Accept: 'application/json' }, signal: c1.signal
+      }),
+      fetch('https://api.elevasis.io/api/webhooks/inbound/wh_8fd8e08c5275cdd67d5d620ee79ef2a9', {
+        method: 'POST', body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }, signal: c2.signal
+      })
+    ]);
+
+    if (r1.status === 'fulfilled' && r1.value.ok) {
+      localStorage.removeItem('unik_discovery_v2');
+      document.getElementById('form-wrapper').style.display = 'none';
+      document.getElementById('progress-bar').style.display = 'none';
+      document.getElementById('success-screen').classList.add('visible');
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Send to Cal ✓';
+      err.classList.add('visible');
+    }
+  }
+</script>
+</body>
+</html>
